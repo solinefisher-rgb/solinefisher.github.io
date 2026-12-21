@@ -1,0 +1,335 @@
+---
+layout: null
+title: Interests
+permalink: /interests/
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interests | Soline Fisher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap" rel="stylesheet">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      font-family: "Fredoka", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      font-weight: 600;
+      touch-action: none;
+      /* same teal drifting through blues as the other pages */
+      background: linear-gradient(135deg,
+        #0f9d92, #0e8a9e, #0b6fa8, #1b55b8, #0b6fa8, #0e8a9e, #0f9d92);
+      background-size: 400% 400%;
+      animation: drift 24s ease-in-out infinite;
+    }
+    @keyframes drift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    /* Home button */
+    .pill {
+      position: fixed; top: 24px; left: 24px; z-index: 5;
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 999px;
+      color: rgba(255,255,255,0.92);
+      text-decoration: none;
+      font-size: 1.05rem;
+      background: rgba(255,255,255,0.10);
+      border: 2px solid rgba(255,255,255,0.40);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .pill:hover, .pill:focus-visible { transform: translateY(-2px) scale(1.04); background: rgba(255,255,255,0.18); outline: none; }
+
+    /* plain-text list for screen readers */
+    .sr { position: absolute; left: -9999px; }
+  </style>
+</head>
+<body>
+  <a class="pill" href="{{ '/' | relative_url }}">&larr; Home</a>
+  <h1 class="sr">Interests</h1>
+  <ul class="sr">
+    <li>food</li><li>my cats</li><li>friends and family</li><li>piano</li><li>music</li>
+    <li>gym</li><li>cooking/baking</li><li>swimming</li><li>exploring</li><li>reading</li>
+  </ul>
+  <canvas id="c"></canvas>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const FAMILY = '"Fredoka", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+  const WEIGHT = 600;
+  const BOUNCE_WALL = 0.85;      // 0 = no bounce, 1 = perfectly bouncy
+  const BOUNCE_BUBBLE = 0.9;
+  const MIN_SPEED = 28;          // bubbles never come to a complete stop (px per second)
+  const FILL = 0.28;             // share of the screen the bubbles cover
+  const PUSH = 1.6;              // how hard the mouse shoves bubbles (raise = more movement)
+  const REACH = 120;              // how far from a bubble's edge the mouse still pushes it (px)
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Each inner list is one bubble; a second entry means a second line of text.
+  const LABELS = [
+    ['food'], ['my cats'], ['friends', 'and family'], ['piano'], ['music'],
+    ['gym'], ['cooking/', 'baking'], ['swimming'], ['exploring'], ['reading']
+  ];
+
+  let W = 0, H = 0, DPR = 1, F = 20, start = null;
+  const bubbles = LABELS.map((lines, i) => ({
+    lines, i, x: 0, y: 0, vx: 0, vy: 0, r: 20, s: 0, sprite: null, sw: 0,
+    u: 1.75 + 0.17 * Math.max(...lines.map(l => l.length)),   // radius in "font units"
+    delay: i * 90, dur: 900
+  }));
+  const AREA_UNITS = bubbles.reduce((a, b) => a + Math.PI * b.u * b.u, 0);
+
+  // ---------- drawing one bubble into its own picture (done once, not every frame) ----------
+  function makeSprite(b) {
+    const size = Math.ceil(b.r * 2 + 6);
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(size * DPR); cv.height = Math.ceil(size * DPR);
+    const g = cv.getContext('2d');
+    g.scale(DPR, DPR);
+    g.translate(size / 2, size / 2);
+    const r = b.r;
+
+    // glassy body
+    let grad = g.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r);
+    grad.addColorStop(0, 'rgba(255,255,255,0.10)');
+    grad.addColorStop(0.7, 'rgba(170,235,255,0.14)');
+    grad.addColorStop(1, 'rgba(255,255,255,0.40)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+
+    // iridescent rim
+    const rim = g.createLinearGradient(-r, -r, r, r);
+    rim.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rim.addColorStop(0.5, 'rgba(160,230,255,0.35)');
+    rim.addColorStop(1, 'rgba(255,170,240,0.65)');
+    g.strokeStyle = rim;
+    g.lineWidth = Math.max(1.5, r * 0.035);
+    g.beginPath(); g.arc(0, 0, r - g.lineWidth / 2, 0, Math.PI * 2); g.stroke();
+
+    // main reflection (top-left)
+    g.save();
+    g.rotate(-Math.PI / 4); g.translate(0, -r * 0.66);
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    g.beginPath(); g.ellipse(0, 0, r * 0.28, r * 0.1, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+
+    // soft reflection (bottom-right)
+    g.strokeStyle = 'rgba(255,255,255,0.35)';
+    g.lineWidth = Math.max(1, r * 0.05); g.lineCap = 'round';
+    g.beginPath(); g.arc(0, 0, r * 0.84, Math.PI * 0.12, Math.PI * 0.42); g.stroke();
+
+    // the words
+    g.font = `${WEIGHT} ${F}px ${FAMILY}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,40,80,0.35)'; g.shadowBlur = F * 0.12;
+    g.fillStyle = '#fff';
+    const lh = F * 1.15, top = -((b.lines.length - 1) * lh) / 2;
+    b.lines.forEach((line, k) => g.fillText(line, 0, top + k * lh + F * 0.04));
+
+    b.sprite = cv; b.sw = size;
+  }
+
+  // ---------- sizing / placement ----------
+  function sizeAll() {
+    F = Math.max(13, Math.min(44, Math.sqrt(FILL * W * H / AREA_UNITS)));
+    bubbles.forEach(b => { b.r = b.u * F; makeSprite(b); });
+  }
+
+  function scatter() {
+    const placed = [];
+    bubbles.forEach(b => {
+      let x, y, tries = 0;
+      do {
+        x = b.r + Math.random() * Math.max(1, W - 2 * b.r);
+        y = b.r + Math.random() * Math.max(1, H - 2 * b.r);
+        tries++;
+      } while (tries < 300 && placed.some(p => Math.hypot(p.x - x, p.y - y) < p.r + b.r + 6));
+      b.x = x; b.y = y;
+      const a = Math.random() * Math.PI * 2, sp = reduced ? 0 : 40 + Math.random() * 50;
+      b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+      placed.push(b);
+    });
+  }
+
+  function resize() {
+    const oldW = W, oldH = H;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (start !== null) {
+      sizeAll();
+      if (oldW && oldH) bubbles.forEach(b => {
+        b.x = Math.min(Math.max(b.x * W / oldW, b.r), W - b.r);
+        b.y = Math.min(Math.max(b.y * H / oldH, b.r), H - b.r);
+      });
+    }
+  }
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 120); });
+  resize();
+
+  // wait for the rounded font (never longer than 1.5 s), then start
+  const begin = () => {
+    if (start !== null) return;
+    start = performance.now();
+    sizeAll(); scatter();
+  };
+  const fontReady = (document.fonts && document.fonts.load)
+    ? document.fonts.load(`${WEIGHT} 40px "Fredoka"`).catch(() => {}) : Promise.resolve();
+  Promise.race([fontReady, new Promise(r => setTimeout(r, 1500))]).then(begin);
+
+  // ---------- pointer: the mouse shoves bubbles, and you can grab + fling them ----------
+  let px = -999, py = -999, pvx = 0, pvy = 0, lastT = 0;
+  let held = null;                 // the bubble being dragged: { b, ox, oy }
+  const topBubbleAt = (x, y) => {
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (b.s > 0.9 && Math.hypot(x - b.x, y - b.y) <= b.r) return b;
+    }
+    return null;
+  };
+  window.addEventListener('pointermove', e => {
+    const now = performance.now();
+    const dt = Math.max((now - lastT) / 1000, 0.008);
+    if (px > -900) {
+      pvx = pvx * 0.5 + Math.max(-4000, Math.min(4000, (e.clientX - px) / dt)) * 0.5;
+      pvy = pvy * 0.5 + Math.max(-4000, Math.min(4000, (e.clientY - py) / dt)) * 0.5;
+    }
+    px = e.clientX; py = e.clientY; lastT = now;
+    if (held) {
+      const b = held.b;
+      const nx = Math.min(Math.max(px - held.ox, b.r), W - b.r);
+      const ny = Math.min(Math.max(py - held.oy, b.r), H - b.r);
+      b.vx = b.vx * 0.5 + ((nx - b.x) / dt) * 0.5;
+      b.vy = b.vy * 0.5 + ((ny - b.y) / dt) * 0.5;
+      b.x = nx; b.y = ny;
+    } else {
+      document.body.style.cursor = topBubbleAt(px, py) ? 'grab' : 'default';
+    }
+  });
+  window.addEventListener('pointerdown', e => {
+    if (e.target.closest && e.target.closest('.pill')) return;      // leave the Home button alone
+    const b = topBubbleAt(e.clientX, e.clientY);
+    if (!b) return;
+    held = { b, ox: e.clientX - b.x, oy: e.clientY - b.y };
+    b.vx = b.vy = 0;
+    document.body.style.cursor = 'grabbing';
+  });
+  const release = () => {
+    if (!held) return;
+    const b = held.b, sp = Math.hypot(b.vx, b.vy);
+    if (sp > 1500) { b.vx *= 1500 / sp; b.vy *= 1500 / sp; }          // throw it
+    held = null;
+    document.body.style.cursor = 'default';
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  document.addEventListener('pointerleave', () => { px = py = -999; pvx = pvy = 0; release(); });
+
+  // ---------- physics ----------
+  const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+  function step(dt, now) {
+    const pspeed = Math.hypot(pvx, pvy);
+    pvx *= Math.exp(-6 * dt); pvy *= Math.exp(-6 * dt);
+
+    for (const b of bubbles) {
+      const age = start === null ? 0 : (now - start - b.delay) / b.dur;
+      b.s = age <= 0 ? 0 : easeOutBack(Math.min(age, 1));
+      if (b.s <= 0 || reduced) continue;
+      if (held && held.b === b) { b.vx *= Math.exp(-10 * dt); b.vy *= Math.exp(-10 * dt); continue; }
+      const m = Math.pow(b.r / 60, 2);
+
+      // mouse shove: a bubble near the pointer is pushed away AND carried along with the motion
+      if (px > -900 && b.s > 0.9 && !held && pspeed > 40) {
+        const dx = b.x - px, dy = b.y - py;
+        const d = Math.hypot(dx, dy) || 1, reach = b.r + REACH;
+        if (d < reach) {
+          const f = 1 - d / reach, sp = Math.min(Math.pow(pspeed / 500, 1.5), 3);   // gentle when slow, strong when fast
+          const k = Math.min(1, 16 * f * dt / Math.sqrt(m));          // how strongly it gets "carried" by the mouse
+          // pushed away from the pointer, and pulled toward the pointer's own velocity (so speed follows the mouse)
+          b.vx += ((dx / d) * 3200 * sp * PUSH * f / m) * dt + (pvx * 1.1 - b.vx) * k;
+          b.vy += ((dy / d) * 3200 * sp * PUSH * f / m) * dt + (pvy * 1.1 - b.vy) * k;
+        }
+      }
+
+      // keep floating: a touch of drag, but never a full stop
+      const damp = Math.exp(-0.15 * dt);
+      b.vx *= damp; b.vy *= damp;
+      let sp = Math.hypot(b.vx, b.vy);
+      if (sp < MIN_SPEED) {
+        if (sp < 0.5) { const a = Math.random() * Math.PI * 2; b.vx = Math.cos(a); b.vy = Math.sin(a); sp = 1; }
+        const k = 1 + dt * 2; b.vx *= k; b.vy *= k;
+      } else if (sp > 1100) { b.vx *= 1100 / sp; b.vy *= 1100 / sp; }
+
+      b.x += b.vx * dt; b.y += b.vy * dt;
+
+      // bounce off the walls
+      const r = b.r * Math.min(b.s, 1);
+      if (b.x < r)     { b.x = r;     b.vx =  Math.abs(b.vx) * BOUNCE_WALL; }
+      if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * BOUNCE_WALL; }
+      if (b.y < r)     { b.y = r;     b.vy =  Math.abs(b.vy) * BOUNCE_WALL; }
+      if (b.y > H - r) { b.y = H - r; b.vy = -Math.abs(b.vy) * BOUNCE_WALL; }
+    }
+    if (reduced) return;
+
+    // bounce off each other
+    for (let i = 0; i < bubbles.length; i++) {
+      const a = bubbles[i];
+      if (!(a.s > 0.5)) continue;
+      for (let j = i + 1; j < bubbles.length; j++) {
+        const c = bubbles[j];
+        if (!(c.s > 0.5)) continue;
+        const dx = c.x - a.x, dy = c.y - a.y;
+        const min = a.r * Math.min(a.s, 1) + c.r * Math.min(c.s, 1);
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= min * min || d2 === 0) continue;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+        const ia = held && held.b === a ? 0 : 1 / (a.r * a.r);      // 1 / mass (0 = being held)
+        const ic = held && held.b === c ? 0 : 1 / (c.r * c.r);
+        const it = ia + ic;
+        if (it === 0) continue;
+        const overlap = min - d;
+        a.x -= nx * overlap * ia / it; a.y -= ny * overlap * ia / it;
+        c.x += nx * overlap * ic / it; c.y += ny * overlap * ic / it;
+        const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+        if (vn < 0) {
+          const J = -(1 + BOUNCE_BUBBLE) * vn / it;
+          a.vx -= J * nx * ia; a.vy -= J * ny * ia;
+          c.vx += J * nx * ic; c.vy += J * ny * ic;
+        }
+      }
+    }
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 1 / 30);
+    prev = now;
+    step(dt / 2, now); step(dt / 2, now);
+    ctx.clearRect(0, 0, W, H);
+    for (const b of bubbles) {
+      if (!(b.s > 0) || !b.sprite) continue;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.scale(b.s, b.s);
+      ctx.drawImage(b.sprite, -b.sw / 2, -b.sw / 2, b.sw, b.sw);
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

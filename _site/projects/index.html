@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects | Soline Fisher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --font: "Fredoka", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font);
+      font-weight: 600;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px 40px;
+      /* same teal drifting through blues as the other pages */
+      background: linear-gradient(135deg,
+        #0f9d92, #0e8a9e, #0b6fa8, #1b55b8, #0b6fa8, #0e8a9e, #0f9d92);
+      background-size: 400% 400%;
+      animation: drift 24s ease-in-out infinite;
+    }
+    @keyframes drift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+    /* buttons */
+    .pill {
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 999px;
+      color: rgba(255,255,255,0.92);
+      text-decoration: none;
+      font-size: 1.05rem;
+      background: rgba(255,255,255,0.10);
+      border: 2px solid rgba(255,255,255,0.40);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .pill:hover, .pill:focus-visible { transform: translateY(-2px) scale(1.04); background: rgba(255,255,255,0.18); outline: none; }
+    .top { width: 100%; max-width: 1100px; display: flex; justify-content: flex-start; }
+
+    /* "Projects" in outlined glass letters */
+    h1 {
+      margin: 8px 0 24px;
+      font-size: clamp(3rem, 9vw, 5.5rem);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: rgba(255,255,255,0.10);
+      -webkit-text-stroke: 2px rgba(255,255,255,0.55);
+    }
+
+    /* four large rectangular bubbles */
+    .grid {
+      width: 100%; max-width: 1100px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+    }
+    .card {
+      position: relative;
+      display: flex; flex-direction: column;
+      padding: 14px 14px 20px;
+      border-radius: 32px;
+      color: inherit; text-decoration: none;
+      background: rgba(255,255,255,0.10);
+      border: 2px solid rgba(255,255,255,0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      overflow: hidden;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    /* soap-bubble sheen across the top-left corner */
+    .card::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.10) 18%, rgba(255,255,255,0) 40%);
+    }
+    a.card:hover, a.card:focus-visible { transform: translateY(-4px); background: rgba(255,255,255,0.15); outline: none; }
+
+    .shot {
+      position: relative;
+      width: 100%; aspect-ratio: 16 / 10;
+      border-radius: 22px; overflow: hidden;
+      background: rgba(255,255,255,0.10);
+      border: 1.5px solid rgba(255,255,255,0.30);
+    }
+    .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ph {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.65); font-size: 1.05rem;
+    }
+
+    .info { padding: 14px 8px 0; position: relative; }
+    .info h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 600; }
+    .info p  { margin: 0; font-size: 0.98rem; font-weight: 500; line-height: 1.45; color: rgba(255,255,255,0.88); }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* ---- physics mode: the cards float around the screen (wide screens only) ---- */
+    body.physics { height: 100vh; overflow: hidden; padding-bottom: 12px; }
+    body.physics h1 { margin: 4px 0 8px; font-size: clamp(2.4rem, 6vw, 4rem); }
+    body.physics .grid {
+      display: block; position: relative; flex: 1; min-height: 0;
+      width: calc(100% + 40px); max-width: none; margin: 0 -20px;
+    }
+    body.physics .card {
+      position: absolute; left: 0; top: 0; margin: 0;
+      transition: none; will-change: transform;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+      cursor: grab;
+    }
+    body.physics .card:active { cursor: grabbing; }
+    body.physics .card img { pointer-events: none; -webkit-user-drag: none; }
+  </style>
+</head>
+<body>
+  <div class="top"><a class="pill" href="/">&larr; Home</a></div>
+
+  <h1>Projects</h1>
+
+  <main class="grid">
+    
+      
+      <div class="card">
+      
+        <div class="shot">
+          
+            <img src="/assets/images/project1.jpg" alt="Project One" loading="lazy">
+          
+        </div>
+        <div class="info">
+          <h2>Project One</h2>
+          <p>A short description of what this project does and the tools you used.</p>
+        </div>
+      
+      </div>
+      
+    
+      
+      <div class="card">
+      
+        <div class="shot">
+          
+            <img src="/assets/images/project2.jpg" alt="Project Two" loading="lazy">
+          
+        </div>
+        <div class="info">
+          <h2>Project Two</h2>
+          <p>A short description of what this project does and the tools you used.</p>
+        </div>
+      
+      </div>
+      
+    
+      
+      <div class="card">
+      
+        <div class="shot">
+          
+            <img src="/assets/images/project3.jpg" alt="Project Three" loading="lazy">
+          
+        </div>
+        <div class="info">
+          <h2>Project Three</h2>
+          <p>A short description of what this project does and the tools you used.</p>
+        </div>
+      
+      </div>
+      
+    
+      
+      <div class="card">
+      
+        <div class="shot">
+          
+            <img src="/assets/images/project4.jpg" alt="Project Four" loading="lazy">
+          
+        </div>
+        <div class="info">
+          <h2>Project Four</h2>
+          <p>A short description of what this project does and the tools you used.</p>
+        </div>
+      
+      </div>
+      
+    
+  </main>
+
+  <script>
+    // If a picture file isn't there yet, show a tidy placeholder instead of a broken image.
+    document.querySelectorAll('.shot img').forEach(function (img) {
+      function fallback() {
+        var d = document.createElement('div');
+        d.className = 'ph'; d.textContent = 'Image coming soon';
+        img.replaceWith(d);
+      }
+      img.addEventListener('error', fallback);
+      if (img.complete && img.naturalWidth === 0) fallback();
+    });
+  </script>
+
+  <script>
+  // Floating project cards: the mouse shoves them, you can grab and fling them,
+  // and they bounce off each other and off the walls. Wide screens only.
+  (() => {
+    const RETURN_HOME = true;   // true = cards drift back into the grid when you stop; false = they stay where you leave them
+    const IDLE_MS = 1500;       // how long to wait before drifting back
+    const BOUNCE = 0.7;         // 0 = no bounce, 1 = perfectly bouncy
+    const GAP = 24;
+
+    const grid = document.querySelector('.grid');
+    const els = Array.from(document.querySelectorAll('.card'));
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let staticMode = reduced || window.innerWidth < 760 || !els.length;
+    if (staticMode) return;
+    document.body.classList.add('physics');
+
+    const items = els.map((el, i) => {
+      el.setAttribute('draggable', 'false');
+      el.addEventListener('dragstart', e => e.preventDefault());
+      return { el, i, x: 0, y: 0, w: 0, h: 0, m: 1, vx: 0, vy: 0, hx: 0, hy: 0, s: 0, dragging: false };
+    });
+    let AW = 0, AH = 0, start = performance.now(), ready = false;
+
+    // ---- layout: pick the biggest card size that leaves room to move around ----
+    function layout(reset) {
+      AW = grid.clientWidth; AH = grid.clientHeight;
+      const pad = 12, maxArea = 0.5 * AW * AH;
+      let best = null;
+      for (const cols of [4, 2, 1]) {
+        const rows = Math.ceil(items.length / cols);
+        for (let w = Math.min(520, Math.floor((AW - 2 * pad - (cols - 1) * GAP) / cols)); w >= 160; w -= 10) {
+          items.forEach(o => { o.el.style.width = w + 'px'; });
+          let h = 0; items.forEach(o => { h = Math.max(h, o.el.offsetHeight); });
+          const total = rows * h + (rows - 1) * GAP;
+          if (total <= AH - 2 * pad && items.length * w * h <= maxArea) {
+            if (!best || w > best.w) best = { cols, rows, w };
+            break;
+          }
+        }
+      }
+      if (!best) best = { cols: 4, rows: 1, w: 160 };
+      items.forEach(o => { o.el.style.width = best.w + 'px'; });
+      items.forEach(o => { o.w = best.w; o.h = o.el.offsetHeight; o.m = (o.w * o.h) / 90000; });
+
+      const rowH = [];
+      for (let r = 0; r < best.rows; r++) {
+        rowH[r] = Math.max(0, ...items.filter(o => Math.floor(o.i / best.cols) === r).map(o => o.h));
+      }
+      const totalH = rowH.reduce((a, b) => a + b, 0) + (best.rows - 1) * GAP;
+      const totalW = best.cols * best.w + (best.cols - 1) * GAP;
+      const x0 = (AW - totalW) / 2, y0 = (AH - totalH) / 2;
+      items.forEach(o => {
+        const r = Math.floor(o.i / best.cols), c = o.i % best.cols;
+        o.hx = x0 + c * (best.w + GAP);
+        o.hy = y0 + rowH.slice(0, r).reduce((a, b) => a + b + GAP, 0);
+        if (reset) { o.x = o.hx; o.y = o.hy; o.vx = o.vy = 0; }
+        o.x = Math.min(Math.max(o.x, 0), Math.max(0, AW - o.w));
+        o.y = Math.min(Math.max(o.y, 0), Math.max(0, AH - o.h));
+      });
+    }
+    layout(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { layout(true); start = performance.now(); ready = true; });
+    else ready = true;
+    setTimeout(() => { if (!ready) { layout(true); start = performance.now(); ready = true; } }, 1200);
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (window.innerWidth < 760) { location.reload(); return; }   // switch to the stacked layout
+        layout(false);
+      }, 150);
+    });
+
+    // ---- pointer: shove + drag ----
+    let px = -999, py = -999, pvx = 0, pvy = 0, lastMove = -1e9, lastT = 0;
+    let drag = null, suppressClick = false;
+    const toArena = e => { const r = grid.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+    window.addEventListener('pointermove', e => {
+      const now = performance.now();
+      const [x, y] = toArena(e);
+      const dt = Math.max((now - lastT) / 1000, 0.008);
+      if (px > -900) {
+        pvx = pvx * 0.5 + Math.max(-4000, Math.min(4000, (x - px) / dt)) * 0.5;
+        pvy = pvy * 0.5 + Math.max(-4000, Math.min(4000, (y - py) / dt)) * 0.5;
+      }
+      px = x; py = y; lastT = now; lastMove = now;
+      if (drag) {
+        const o = drag.o;
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+        const nx = Math.min(Math.max(x - drag.ox, 0), AW - o.w);
+        const ny = Math.min(Math.max(y - drag.oy, 0), AH - o.h);
+        o.vx = o.vx * 0.5 + ((nx - o.x) / dt) * 0.5;
+        o.vy = o.vy * 0.5 + ((ny - o.y) / dt) * 0.5;
+        o.x = nx; o.y = ny;
+      }
+    });
+    items.forEach(o => {
+      o.el.addEventListener('pointerdown', e => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const [x, y] = toArena(e);
+        drag = { o, ox: x - o.x, oy: y - o.y, sx: e.clientX, sy: e.clientY, moved: false };
+        o.dragging = true; o.vx = o.vy = 0;
+        try { o.el.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      // a drag must not count as a click on a linked card
+      o.el.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
+    });
+    function release() {
+      if (!drag) return;
+      const o = drag.o;
+      o.dragging = false;
+      suppressClick = drag.moved;
+      const sp = Math.hypot(o.vx, o.vy);
+      if (sp > 2000) { o.vx *= 2000 / sp; o.vy *= 2000 / sp; }
+      drag = null;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    document.addEventListener('pointerleave', () => { px = py = -999; pvx = pvy = 0; });
+
+    // ---- physics ----
+    const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+    function step(dt, now) {
+      const idle = RETURN_HOME && !drag && now - lastMove > IDLE_MS;
+      const pspeed = Math.hypot(pvx, pvy);
+      pvx *= Math.exp(-6 * dt); pvy *= Math.exp(-6 * dt);
+
+      for (const o of items) {
+        const age = (now - start - o.i * 120) / 700;
+        o.s = !ready || age <= 0 ? 0 : easeOutBack(Math.min(age, 1));
+        if (o.dragging) { o.vx *= Math.exp(-10 * dt); o.vy *= Math.exp(-10 * dt); continue; }
+
+        // mouse shoves the card
+        if (px > -900 && o.s > 0.9 && !drag && pspeed > 150) {
+          const cx = Math.min(Math.max(px, o.x), o.x + o.w), cy = Math.min(Math.max(py, o.y), o.y + o.h);
+          const dist = Math.hypot(px - cx, py - cy), reach = 50;
+          if (dist < reach) {
+            let dx = o.x + o.w / 2 - px, dy = o.y + o.h / 2 - py;
+            const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+            const f = 1 - dist / reach, sp = Math.min(Math.pow(pspeed / 800, 2), 1.5);
+            o.vx += ((dx * 2500 * sp + pvx * 5) * f / o.m) * dt;
+            o.vy += ((dy * 2500 * sp + pvy * 5) * f / o.m) * dt;
+          }
+        }
+
+        if (idle) {
+          const k = 40, c = 12;
+          o.vx += (k * (o.hx - o.x) - c * o.vx) * dt;
+          o.vy += (k * (o.hy - o.y) - c * o.vy) * dt;
+        } else {
+          const damp = Math.exp(-0.8 * dt);
+          o.vx *= damp; o.vy *= damp;
+        }
+        o.x += o.vx * dt; o.y += o.vy * dt;
+
+        // bounce off the walls
+        if (o.x < 0)          { o.x = 0;          o.vx =  Math.abs(o.vx) * BOUNCE; }
+        if (o.x > AW - o.w)   { o.x = AW - o.w;   o.vx = -Math.abs(o.vx) * BOUNCE; }
+        if (o.y < 0)          { o.y = 0;          o.vy =  Math.abs(o.vy) * BOUNCE; }
+        if (o.y > AH - o.h)   { o.y = AH - o.h;   o.vy = -Math.abs(o.vy) * BOUNCE; }
+      }
+
+      // bounce off each other (rectangle vs rectangle)
+      for (let i = 0; i < items.length; i++) {
+        for (let j = i + 1; j < items.length; j++) {
+          const a = items[i], b = items[j];
+          const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+          const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+          if (ox <= 0 || oy <= 0) continue;
+          const ia = a.dragging ? 0 : 1 / a.m, ib = b.dragging ? 0 : 1 / b.m, it = ia + ib;
+          if (it === 0) continue;
+          if (ox < oy) {
+            const sgn = a.x + a.w / 2 < b.x + b.w / 2 ? 1 : -1;
+            a.x -= sgn * ox * ia / it; b.x += sgn * ox * ib / it;
+            const vn = (b.vx - a.vx) * sgn;
+            if (vn < 0) { const J = -(1 + BOUNCE) * vn / it; a.vx -= J * ia * sgn; b.vx += J * ib * sgn; }
+          } else {
+            const sgn = a.y + a.h / 2 < b.y + b.h / 2 ? 1 : -1;
+            a.y -= sgn * oy * ia / it; b.y += sgn * oy * ib / it;
+            const vn = (b.vy - a.vy) * sgn;
+            if (vn < 0) { const J = -(1 + BOUNCE) * vn / it; a.vy -= J * ia * sgn; b.vy += J * ib * sgn; }
+          }
+        }
+      }
+    }
+
+    let prev = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - prev) / 1000, 1 / 30);
+      prev = now;
+      step(dt / 2, now); step(dt / 2, now);
+      for (const o of items) {
+        o.el.style.opacity = Math.min(1, o.s * 1.5);
+        o.el.style.transform = 'translate(' + o.x.toFixed(1) + 'px,' + o.y.toFixed(1) + 'px) scale(' + Math.max(o.s, 0.001).toFixed(3) + ')';
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>

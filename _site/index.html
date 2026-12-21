@@ -4,9 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Soline Fisher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap" rel="stylesheet">
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; }
     body {
+      /* teal drifting through shades of blue */
       background: linear-gradient(135deg,
         #0f9d92, #0e8a9e, #0b6fa8, #1b55b8, #0b6fa8, #0e8a9e, #0f9d92);
       background-size: 400% 400%;
@@ -19,6 +23,7 @@
     }
     @media (prefers-reduced-motion: reduce) { body { animation: none; } }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    /* real links for screen readers / no-JS */
     .sr { position: absolute; left: -9999px; }
     noscript a { color: #fff; font: 700 2rem system-ui, sans-serif; margin: 1rem; }
     noscript { display: flex; justify-content: center; align-items: center; height: 100%; }
@@ -48,59 +53,85 @@
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d');
   const NAME = 'Soline Fisher';
-  const FONT = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
-  const IDLE_MS = 1200;          // pause before bubbles re-form the words
-  const NAV_MS = 450;            // click-to-navigate animation length
+  const FAMILY = '"Fredoka", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+  const WEIGHT = 600;
+  const IDLE_MS = 800;           // pause before the letters re-form the words
+  const POP_SWELL = 90;          // ms a clicked word swells before its first letter bursts
+  const POP_STAGGER = 0;        // ms between one letter bursting and the next
+  const POP_WAIT = 350;          // ms after the last burst before the new page opens
+  const GAP = 3;                 // gap between letters (per 100px of font size)
+  const SPACE = 30;              // width of a space (per 100px of font size)
 
   let W = 0, H = 0, DPR = 1;
+  let start = null;              // set once the font is ready
   const bubbles = [];
-  const start = performance.now();
+  const nameSeq = [];            // name letters in order (null = space)
+  const wordSeqs = [];           // header words, each an array of letter bubbles
+  const particles = [];          // droplets flying out of popped bubbles
+  const rings = [];              // expanding rings where a bubble burst
 
-  // ---------- create bubbles ----------
+  // ---------- create bubbles: every letter is a bubble ----------
   let li = 0;
-  [...NAME].forEach((ch, i) => {
-    if (ch === ' ') return;
-    bubbles.push({ kind: 'letter', label: ch, idx: i, delay: li * 30, dur: 1000 });
-    li++;
+  [...NAME].forEach(ch => {
+    if (ch === ' ') { nameSeq.push(null); return; }
+    const b = { ch, kind: 'name', delay: li * 30, dur: 1000 };
+    li++; bubbles.push(b); nameSeq.push(b);
   });
   [['Resume', 'resume'], ['Projects', 'projects'], ['Interests', 'interests']].forEach(([label, key], i) => {
-    bubbles.push({ kind: 'link', label, href: canvas.dataset[key], delay: 1100 + i * 150, dur: 800 });
+    const href = canvas.dataset[key];
+    const seq = [...label].map((ch, k) => {
+      const b = { ch, k, kind: 'link', href, delay: 1100 + i * 150 + k * 25, dur: 800 };
+      bubbles.push(b); return b;
+    });
+    wordSeqs.push(seq);
   });
-  bubbles.forEach(b => { b.x = b.y = b.vx = b.vy = 0; b.r = 10; b.hx = b.hy = 0; b.placed = false; });
+  bubbles.forEach(b => {
+    b.x = b.y = b.vx = b.vy = 0; b.hx = b.hy = 0;
+    b.size = 40; b.r = 20; b.s = 0; b.rot = 0; b.placed = false;
+  });
 
-  // ---------- layout ----------
+  // ---------- layout (letters spaced by their real widths) ----------
+  const setFont = size => { ctx.font = `${WEIGHT} ${size}px ${FAMILY}`; };
+
+  function measure() {
+    setFont(100);
+    bubbles.forEach(b => { b.w100 = ctx.measureText(b.ch).width; });
+  }
+  const advance = o => (o ? o.w100 : SPACE);
+  const totalWidth = seq => seq.reduce((t, o) => t + advance(o) + GAP, -GAP);   // at 100px
+  const fit = (seq, maxW, maxSize) => Math.min(maxSize, maxW * 100 / totalWidth(seq));
+
+  function place(seq, cx, cy, size) {
+    const total = totalWidth(seq) * size / 100;
+    let x = cx - total / 2;
+    seq.forEach(o => {
+      const adv = advance(o) * size / 100;
+      if (o) {
+        o.size = size;
+        o.hx = x + adv / 2; o.hy = cy;
+        o.r = Math.max(adv * 0.46, size * 0.2);     // collision radius
+      }
+      x += adv + GAP * size / 100;
+    });
+  }
+
   function layout() {
+    if (start === null) return;
     const narrow = W < 700;
-    const letters = bubbles.filter(b => b.kind === 'letter');
-    const links = bubbles.filter(b => b.kind === 'link');
-
     if (!narrow) {
-      const slots = NAME.length;
-      const sp = Math.min(W * 0.92 / slots, 110);
-      const r = sp * 0.47;
-      const x0 = W / 2 - sp * (slots - 1) / 2;
-      const y = H * 0.3;
-      letters.forEach(b => { b.r = r; b.hx = x0 + b.idx * sp; b.hy = y; });
-
-      const hr = Math.min(W / 7.5, H * 0.17, 120);
-      links.forEach((b, i) => { b.r = hr; b.hx = W * (0.2 + i * 0.3); b.hy = H * 0.68; });
+      place(nameSeq, W / 2, H * 0.3, fit(nameSeq, W * 0.92, 130));
+      const hs = Math.min(...wordSeqs.map(s => fit(s, W * 0.27, 84)));
+      wordSeqs.forEach((s, i) => place(s, W * (0.2 + i * 0.3), H * 0.68, hs));
     } else {
-      const words = NAME.split(' ');
-      const longest = Math.max(...words.map(w => w.length));
-      const sp = Math.min(W * 0.92 / longest, 80);
-      const r = sp * 0.47;
-      let k = 0;
-      words.forEach((w, row) => {
-        const x0 = W / 2 - sp * (w.length - 1) / 2;
-        [...w].forEach((_, c) => {
-          letters[k].r = r; letters[k].hx = x0 + c * sp; letters[k].hy = H * 0.16 + row * sp * 1.1;
-          k++;
-        });
-      });
-      const hr = Math.min(W * 0.2, H * 0.1);
-      links.forEach((b, i) => { b.r = hr; b.hx = W / 2; b.hy = H * 0.5 + i * hr * 2.3; });
+      const words = [[], []]; let w = 0;
+      nameSeq.forEach(o => { if (o === null) w++; else words[w].push(o); });
+      const ns = Math.min(...words.map(s => fit(s, W * 0.9, 90)));
+      words.forEach((s, row) => place(s, W / 2, H * 0.12 + row * ns * 1.25, ns));
+      const hs = Math.min(...wordSeqs.map(s => fit(s, W * 0.9, 60)));
+      wordSeqs.forEach((s, i) => place(s, W / 2, H * 0.5 + i * hs * 1.7, hs));
     }
     bubbles.forEach(b => { if (!b.placed) { b.x = b.hx; b.y = b.hy; b.placed = true; } });
+    bubbles.forEach(makeSprite);
   }
 
   function resize() {
@@ -110,8 +141,15 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     layout();
   }
-  window.addEventListener('resize', resize);
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 120); });
   resize();
+
+  // wait for the rounded font (but never longer than 1.5 s), then start the intro
+  const begin = () => { if (start !== null) return; measure(); start = performance.now(); layout(); };
+  const fontReady = (document.fonts && document.fonts.load)
+    ? document.fonts.load(`${WEIGHT} 40px "Fredoka"`).catch(() => {}) : Promise.resolve();
+  Promise.race([fontReady, new Promise(r => setTimeout(r, 1500))]).then(begin);
 
   // ---------- pointer ----------
   let px = -999, py = -999, pvx = 0, pvy = 0, lastMove = -1e9, lastT = 0;
@@ -119,14 +157,18 @@
 
   const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
   const scaleOf = (b, now) => {
+    if (start === null) return 0;
     const a = (now - start - b.delay) / b.dur;
     return a <= 0 ? 0 : easeOutBack(Math.min(a, 1));
   };
+  const hitRadius = b => b.href
+    ? Math.max(b.r, b.size * 0.5) * 1.3      // header letters: generous click target
+    : Math.max(b.r, b.size * 0.36) * 1.1;
   const hit = (x, y, now) => {
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
       if (scaleOf(b, now) < 0.9) continue;
-      if (Math.hypot(x - b.x, y - b.y) <= b.r * 1.1) return b;
+      if (Math.hypot(x - b.x, y - b.y) <= hitRadius(b)) return b;
     }
     return null;
   };
@@ -154,11 +196,20 @@
     const now = performance.now();
     if (down && down.b && down.b.href && !navigating &&
         Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12 && now - down.t < 600) {
-      navigating = { b: down.b, t: now };
+      navigating = { href: down.b.href, t: now, last: 0, go: false };
+      bubbles.forEach(b => {
+        if (b.href !== navigating.href) return;
+        b.popAt = now + POP_SWELL + b.k * POP_STAGGER;
+        b.popped = false;
+        navigating.last = Math.max(navigating.last, b.popAt);
+      });
     }
     down = null;
   });
-  window.addEventListener('pageshow', () => { navigating = null; });
+  window.addEventListener('pageshow', () => {
+    navigating = null; particles.length = 0; rings.length = 0;
+    bubbles.forEach(b => { b.popped = false; b.popAt = 0; });
+  });
 
   // ---------- physics ----------
   function step(dt, now) {
@@ -173,40 +224,45 @@
       if (s <= 0) { b.x = b.hx; b.y = b.hy; b.vx = b.vy = 0; continue; }
       const m = Math.pow(b.r / 40, 2);
 
-      // mouse pushes bubbles
+      // mouse pushes the letters
       if (px > -900 && s > 0.9 && !idle) {
         const dx = b.x - px, dy = b.y - py;
         const d = Math.hypot(dx, dy) || 1;
-        const reach = b.r + 45;
-        if (d < reach && pspeed > 40) {
+        const reach = b.r + b.size * 0.25 + 30;
+        if (d < reach && pspeed > 150) {
           const f = 1 - d / reach;
-          const sp = Math.min(pspeed / 500, 1.5);
-          b.vx += ((dx / d) * 1600 * sp + pvx * 6) * f / m * dt;
-          b.vy += ((dy / d) * 1600 * sp + pvy * 6) * f / m * dt;
+          const sp = Math.min(Math.pow(pspeed / 800, 2), 1.5);   // slow mouse = almost no push
+          const heavy = b.href ? 3 : 1;                          // header letters are harder to shove
+          b.vx += ((dx / d) * 1200 * sp + pvx * 3) * f / (m * heavy) * dt;
+          b.vy += ((dy / d) * 1200 * sp + pvy * 3) * f / (m * heavy) * dt;
         }
       }
 
       if (idle) {
         // spring back into the words
-        const k = 40, c = 9;
+        const k = 40, c = 12;
         b.vx += (k * (b.hx - b.x) - c * b.vx) * dt;
         b.vy += (k * (b.hy - b.y) - c * b.vy) * dt;
       } else {
-        const damp = Math.exp(-0.35 * dt);
+        const damp = Math.exp(-1.2 * dt);
         b.vx *= damp; b.vy *= damp;
       }
 
       b.x += b.vx * dt; b.y += b.vy * dt;
 
+      // tilt a little in the direction of travel
+      const tilt = Math.max(-0.4, Math.min(0.4, b.vx * 0.0006));
+      b.rot += (tilt - b.rot) * Math.min(1, dt * 8);
+
       // bouncy walls
-      const r = b.r * s, e = 0.85;
+      const r = b.r * s, e = 0.5;
       if (b.x < r)     { b.x = r;     b.vx = Math.abs(b.vx) * e; }
       if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * e; }
       if (b.y < r)     { b.y = r;     b.vy = Math.abs(b.vy) * e; }
       if (b.y > H - r) { b.y = H - r; b.vy = -Math.abs(b.vy) * e; }
     }
 
-    // bubble-to-bubble bounces
+    // letter-to-letter bounces
     for (let i = 0; i < bubbles.length; i++) {
       const a = bubbles[i];
       if (!(a.s > 0.5)) continue;
@@ -219,12 +275,12 @@
         if (d2 >= min * min || d2 === 0) continue;
         const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
         const ma = a.r * a.r, mc = c.r * c.r;
-        const overlap = min - d;
+        const overlap = Math.min(min - d, min * 0.25);
         a.x -= nx * overlap * mc / (ma + mc); a.y -= ny * overlap * mc / (ma + mc);
         c.x += nx * overlap * ma / (ma + mc); c.y += ny * overlap * ma / (ma + mc);
         const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
         if (vn < 0) {
-          const j2 = -(1 + 0.9) * vn / (1 / ma + 1 / mc);
+          const j2 = -(1 + 0.5) * vn / (1 / ma + 1 / mc);
           a.vx -= j2 * nx / ma; a.vy -= j2 * ny / ma;
           c.vx += j2 * nx / mc; c.vy += j2 * ny / mc;
         }
@@ -232,78 +288,145 @@
     }
   }
 
-  // ---------- drawing ----------
-  function drawBubble(b, scale, alpha) {
-    const r = b.r * scale;
-    if (r < 0.5 || alpha <= 0) return;
+  // ---------- drawing: the glyph itself is the bubble ----------
+  // Each letter is painted ONCE into its own small canvas (the expensive part:
+  // gradients + glow). Every frame we only move/scale that picture.
+  function makeSprite(b) {
+    const size = b.size;
+    const sw = Math.ceil(advance(b) * size / 100 + size * 0.8);
+    const sh = Math.ceil(size * 1.6);
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(sw * DPR); cv.height = Math.ceil(sh * DPR);
+    const g = cv.getContext('2d');
+    g.scale(DPR, DPR);
+    g.translate(sw / 2, sh / 2);
+    g.font = `${WEIGHT} ${size}px ${FAMILY}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const h = size * 0.5;
+
+    // 1. glassy body: see-through, brighter toward the edges
+    const body = g.createLinearGradient(-h, -h, h, h);
+    body.addColorStop(0, 'rgba(255,255,255,0.50)');
+    body.addColorStop(0.5, 'rgba(180,240,255,0.16)');
+    body.addColorStop(1, 'rgba(255,255,255,0.38)');
+    g.fillStyle = body;
+    g.fillText(b.ch, 0, 0);
+
+    // 2. iridescent soap-film rim with a soft glow
+    const rim = g.createLinearGradient(-h, -h, h, h);
+    rim.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rim.addColorStop(0.45, 'rgba(150,230,255,0.55)');
+    rim.addColorStop(0.75, 'rgba(190,170,255,0.55)');
+    rim.addColorStop(1, 'rgba(255,170,230,0.75)');
+    g.lineWidth = Math.max(1.5, size * 0.055);
+    g.strokeStyle = rim;
+    g.shadowColor = 'rgba(170,235,255,0.85)';
+    g.shadowBlur = size * 0.14;
+    g.strokeText(b.ch, 0, 0);
+    g.shadowBlur = 0;
+
+    // 3. sharp light catching the top-left edge (reflection)
+    const hi = g.createLinearGradient(-h, -h, h * 0.1, h * 0.1);
+    hi.addColorStop(0, 'rgba(255,255,255,1)');
+    hi.addColorStop(1, 'rgba(255,255,255,0)');
+    g.lineWidth = Math.max(1, size * 0.022);
+    g.strokeStyle = hi;
+    g.strokeText(b.ch, 0, 0);
+
+    // 4. faint secondary reflection on the bottom-right edge
+    const lo = g.createLinearGradient(h * 0.1, h * 0.1, h, h);
+    lo.addColorStop(0, 'rgba(255,255,255,0)');
+    lo.addColorStop(1, 'rgba(255,255,255,0.55)');
+    g.strokeStyle = lo;
+    g.strokeText(b.ch, 0, 0);
+
+    b.sprite = cv; b.sw = sw; b.sh = sh;
+  }
+
+  function drawLetter(b, scale, alpha) {
+    if (!b.sprite || scale < 0.02 || alpha <= 0) return;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(b.x, b.y);
-
-    // glassy body
-    let g = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.10)');
-    g.addColorStop(0.7, 'rgba(170,235,255,0.14)');
-    g.addColorStop(1, 'rgba(255,255,255,0.40)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-
-    // iridescent rim
-    const rim = ctx.createLinearGradient(-r, -r, r, r);
-    rim.addColorStop(0, 'rgba(255,255,255,0.95)');
-    rim.addColorStop(0.5, 'rgba(160,230,255,0.35)');
-    rim.addColorStop(1, 'rgba(255,170,240,0.65)');
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = Math.max(1.5, r * 0.04);
-    ctx.beginPath(); ctx.arc(0, 0, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
-
-    // main reflection (top-left)
-    ctx.save();
-    ctx.rotate(-Math.PI / 4); ctx.translate(0, -r * 0.62);
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.3, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(b.rot);
+    ctx.scale(scale, scale);
+    ctx.drawImage(b.sprite, -b.sw / 2, -b.sh / 2, b.sw, b.sh);
     ctx.restore();
+  }
 
-    // soft secondary reflection (bottom-right)
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = Math.max(1, r * 0.06); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(0, 0, r * 0.82, Math.PI * 0.12, Math.PI * 0.42); ctx.stroke();
-
-    // label
-    let size = b.kind === 'letter' ? r * 1.05 : r * 0.42;
-    ctx.font = `700 ${size}px ${FONT}`;
-    if (b.kind === 'link') {
-      const maxW = r * 1.6;
-      const w = ctx.measureText(b.label).width;
-      if (w > maxW) { size *= maxW / w; ctx.font = `700 ${size}px ${FONT}`; }
+  // ---------- popping ----------
+  function popBubble(b) {
+    b.popped = true;
+    const n = 9 + Math.round(b.size / 12);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 260;
+      particles.push({
+        x: b.x + Math.cos(a) * b.size * 0.2, y: b.y + Math.sin(a) * b.size * 0.2,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+        r: b.size * (0.03 + Math.random() * 0.06),
+        life: 0.45 + Math.random() * 0.35, age: 0
+      });
     }
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,40,80,0.35)'; ctx.shadowBlur = r * 0.12;
-    ctx.fillStyle = '#fff';
-    ctx.fillText(b.label, 0, size * 0.04);
-    ctx.restore();
+    rings.push({ x: b.x, y: b.y, r: b.size * 0.45, grow: b.size * 0.7, life: 0.35, age: 0 });
+  }
+
+  function drawEffects(dt) {
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i]; r.age += dt;
+      if (r.age >= r.life) { rings.splice(i, 1); continue; }
+      const t = r.age / r.life;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = 'rgba(220,245,255,0.9)';
+      ctx.lineWidth = Math.max(1.5, 4 * (1 - t));
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r + r.grow * t, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.age += dt;
+      if (p.age >= p.life) { particles.splice(i, 1); continue; }
+      const drag = Math.exp(-2 * dt);
+      p.vx *= drag; p.vy = p.vy * drag + 220 * dt;            // slow down, then drift down
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      const t = p.age / p.life, rad = p.r * (1 - t * 0.4);
+      ctx.save();
+      ctx.globalAlpha = 1 - t * t;
+      const g = ctx.createRadialGradient(p.x - rad * 0.3, p.y - rad * 0.3, rad * 0.1, p.x, p.y, rad);
+      g.addColorStop(0, 'rgba(255,255,255,0.9)');
+      g.addColorStop(1, 'rgba(170,235,255,0.25)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
 
   let prev = performance.now();
   function frame(now) {
     const dt = Math.min((now - prev) / 1000, 1 / 30);
     prev = now;
-    step(dt / 2, now); step(dt / 2, now);
+    step(dt / 2, now); step(dt / 2, now);   // two sub-steps for stability
 
     ctx.clearRect(0, 0, W, H);
-    let navP = 0;
+    let fade = 0;
     if (navigating) {
-      navP = Math.min((now - navigating.t) / NAV_MS, 1);
-      if (navP >= 1) { window.location.href = navigating.b.href; }
+      fade = Math.min((now - navigating.t) / 300, 1);
+      if (!navigating.go && now > navigating.last + POP_WAIT) {
+        navigating.go = true;
+        window.location.href = navigating.href;
+      }
     }
     for (const b of bubbles) {
       if (!(b.s > 0)) continue;
-      if (navigating && b === navigating.b) {
-        drawBubble(b, b.s * (1 + navP * 9), 1 - navP * 0.6);
+      if (navigating && b.href === navigating.href) {
+        if (b.popped) continue;                                  // already burst
+        if (now >= b.popAt) { popBubble(b); continue; }          // burst now
+        const p = (now - navigating.t) / (b.popAt - navigating.t);
+        drawLetter(b, b.s * (1 + 0.3 * p * p), 1);               // swelling before it pops
       } else {
-        drawBubble(b, b.s, 1 - navP);
+        drawLetter(b, b.s, 1 - fade);                            // everything else fades away
       }
     }
+    drawEffects(dt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
