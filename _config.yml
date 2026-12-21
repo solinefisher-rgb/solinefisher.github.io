@@ -1,0 +1,18 @@
+remote_theme: mmistakes/minimal-mistakes
+plugins:
+  - jekyll-remote-theme
+  - jekyll-feed
+  - jekyll-sitemap
+
+title: Soline Fisher
+description: Mechanical Engineer
+author:
+  name: Soline Fisher
+  bio: "Short one-line bio"
+  links:
+    - label: LinkedIn
+      icon: "fab fa-fw fa-linkedin"
+      url: "https://www.linkedin.com/in/soline-fisher-7103a8317/"
+    - label: GitHub
+      icon: "fab fa-fw fa-github"
+      url: "https://github.com/solinefisher-rgb"

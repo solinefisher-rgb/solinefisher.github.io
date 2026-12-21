@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soline Fisher</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      background: linear-gradient(135deg,
+        #0f9d92, #0e8a9e, #0b6fa8, #1b55b8, #0b6fa8, #0e8a9e, #0f9d92);
+      background-size: 400% 400%;
+      animation: drift 24s ease-in-out infinite;
+    }
+    @keyframes drift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .sr { position: absolute; left: -9999px; }
+    noscript a { color: #fff; font: 700 2rem system-ui, sans-serif; margin: 1rem; }
+    noscript { display: flex; justify-content: center; align-items: center; height: 100%; }
+  </style>
+</head>
+<body>
+  <h1 class="sr">Soline Fisher</h1>
+  <nav class="sr">
+    <a href="/resume/">Resume</a>
+    <a href="/projects/">Projects</a>
+    <a href="/interests/">Interests</a>
+  </nav>
+  <noscript>
+    <a href="/resume/">Resume</a>
+    <a href="/projects/">Projects</a>
+    <a href="/interests/">Interests</a>
+  </noscript>
+
+  <canvas id="c"
+    data-resume="/resume/"
+    data-projects="/projects/"
+    data-interests="/interests/"></canvas>
+
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const NAME = 'Soline Fisher';
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+  const IDLE_MS = 1200;          // pause before bubbles re-form the words
+  const NAV_MS = 450;            // click-to-navigate animation length
+
+  let W = 0, H = 0, DPR = 1;
+  const bubbles = [];
+  const start = performance.now();
+
+  // ---------- create bubbles ----------
+  let li = 0;
+  [...NAME].forEach((ch, i) => {
+    if (ch === ' ') return;
+    bubbles.push({ kind: 'letter', label: ch, idx: i, delay: li * 30, dur: 1000 });
+    li++;
+  });
+  [['Resume', 'resume'], ['Projects', 'projects'], ['Interests', 'interests']].forEach(([label, key], i) => {
+    bubbles.push({ kind: 'link', label, href: canvas.dataset[key], delay: 1100 + i * 150, dur: 800 });
+  });
+  bubbles.forEach(b => { b.x = b.y = b.vx = b.vy = 0; b.r = 10; b.hx = b.hy = 0; b.placed = false; });
+
+  // ---------- layout ----------
+  function layout() {
+    const narrow = W < 700;
+    const letters = bubbles.filter(b => b.kind === 'letter');
+    const links = bubbles.filter(b => b.kind === 'link');
+
+    if (!narrow) {
+      const slots = NAME.length;
+      const sp = Math.min(W * 0.92 / slots, 110);
+      const r = sp * 0.47;
+      const x0 = W / 2 - sp * (slots - 1) / 2;
+      const y = H * 0.3;
+      letters.forEach(b => { b.r = r; b.hx = x0 + b.idx * sp; b.hy = y; });
+
+      const hr = Math.min(W / 7.5, H * 0.17, 120);
+      links.forEach((b, i) => { b.r = hr; b.hx = W * (0.2 + i * 0.3); b.hy = H * 0.68; });
+    } else {
+      const words = NAME.split(' ');
+      const longest = Math.max(...words.map(w => w.length));
+      const sp = Math.min(W * 0.92 / longest, 80);
+      const r = sp * 0.47;
+      let k = 0;
+      words.forEach((w, row) => {
+        const x0 = W / 2 - sp * (w.length - 1) / 2;
+        [...w].forEach((_, c) => {
+          letters[k].r = r; letters[k].hx = x0 + c * sp; letters[k].hy = H * 0.16 + row * sp * 1.1;
+          k++;
+        });
+      });
+      const hr = Math.min(W * 0.2, H * 0.1);
+      links.forEach((b, i) => { b.r = hr; b.hx = W / 2; b.hy = H * 0.5 + i * hr * 2.3; });
+    }
+    bubbles.forEach(b => { if (!b.placed) { b.x = b.hx; b.y = b.hy; b.placed = true; } });
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    layout();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- pointer ----------
+  let px = -999, py = -999, pvx = 0, pvy = 0, lastMove = -1e9, lastT = 0;
+  let down = null, navigating = null;
+
+  const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+  const scaleOf = (b, now) => {
+    const a = (now - start - b.delay) / b.dur;
+    return a <= 0 ? 0 : easeOutBack(Math.min(a, 1));
+  };
+  const hit = (x, y, now) => {
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (scaleOf(b, now) < 0.9) continue;
+      if (Math.hypot(x - b.x, y - b.y) <= b.r * 1.1) return b;
+    }
+    return null;
+  };
+
+  canvas.addEventListener('pointermove', e => {
+    if (navigating) return;
+    const now = performance.now();
+    const dt = Math.max((now - lastT) / 1000, 0.008);
+    if (px > -900) {
+      const vx = Math.max(-4000, Math.min(4000, (e.clientX - px) / dt));
+      const vy = Math.max(-4000, Math.min(4000, (e.clientY - py) / dt));
+      pvx = pvx * 0.5 + vx * 0.5; pvy = pvy * 0.5 + vy * 0.5;
+    }
+    px = e.clientX; py = e.clientY; lastT = now; lastMove = now;
+    const h = hit(px, py, now);
+    canvas.style.cursor = h && h.href ? 'pointer' : 'default';
+  });
+  canvas.addEventListener('pointerleave', () => { px = py = -999; pvx = pvy = 0; });
+  canvas.addEventListener('pointerdown', e => {
+    const now = performance.now();
+    px = e.clientX; py = e.clientY;
+    down = { b: hit(px, py, now), x: px, y: py, t: now };
+  });
+  canvas.addEventListener('pointerup', e => {
+    const now = performance.now();
+    if (down && down.b && down.b.href && !navigating &&
+        Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12 && now - down.t < 600) {
+      navigating = { b: down.b, t: now };
+    }
+    down = null;
+  });
+  window.addEventListener('pageshow', () => { navigating = null; });
+
+  // ---------- physics ----------
+  function step(dt, now) {
+    const idle = now - lastMove > IDLE_MS;
+    const pspeed = Math.hypot(pvx, pvy);
+    const decay = Math.exp(-6 * dt);
+    pvx *= decay; pvy *= decay;
+
+    for (const b of bubbles) {
+      const s = scaleOf(b, now);
+      b.s = s;
+      if (s <= 0) { b.x = b.hx; b.y = b.hy; b.vx = b.vy = 0; continue; }
+      const m = Math.pow(b.r / 40, 2);
+
+      // mouse pushes bubbles
+      if (px > -900 && s > 0.9 && !idle) {
+        const dx = b.x - px, dy = b.y - py;
+        const d = Math.hypot(dx, dy) || 1;
+        const reach = b.r + 45;
+        if (d < reach && pspeed > 40) {
+          const f = 1 - d / reach;
+          const sp = Math.min(pspeed / 500, 1.5);
+          b.vx += ((dx / d) * 1600 * sp + pvx * 6) * f / m * dt;
+          b.vy += ((dy / d) * 1600 * sp + pvy * 6) * f / m * dt;
+        }
+      }
+
+      if (idle) {
+        // spring back into the words
+        const k = 40, c = 9;
+        b.vx += (k * (b.hx - b.x) - c * b.vx) * dt;
+        b.vy += (k * (b.hy - b.y) - c * b.vy) * dt;
+      } else {
+        const damp = Math.exp(-0.35 * dt);
+        b.vx *= damp; b.vy *= damp;
+      }
+
+      b.x += b.vx * dt; b.y += b.vy * dt;
+
+      // bouncy walls
+      const r = b.r * s, e = 0.85;
+      if (b.x < r)     { b.x = r;     b.vx = Math.abs(b.vx) * e; }
+      if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * e; }
+      if (b.y < r)     { b.y = r;     b.vy = Math.abs(b.vy) * e; }
+      if (b.y > H - r) { b.y = H - r; b.vy = -Math.abs(b.vy) * e; }
+    }
+
+    // bubble-to-bubble bounces
+    for (let i = 0; i < bubbles.length; i++) {
+      const a = bubbles[i];
+      if (!(a.s > 0.5)) continue;
+      for (let j = i + 1; j < bubbles.length; j++) {
+        const c = bubbles[j];
+        if (!(c.s > 0.5)) continue;
+        const dx = c.x - a.x, dy = c.y - a.y;
+        const min = a.r * a.s + c.r * c.s;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= min * min || d2 === 0) continue;
+        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+        const ma = a.r * a.r, mc = c.r * c.r;
+        const overlap = min - d;
+        a.x -= nx * overlap * mc / (ma + mc); a.y -= ny * overlap * mc / (ma + mc);
+        c.x += nx * overlap * ma / (ma + mc); c.y += ny * overlap * ma / (ma + mc);
+        const vn = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+        if (vn < 0) {
+          const j2 = -(1 + 0.9) * vn / (1 / ma + 1 / mc);
+          a.vx -= j2 * nx / ma; a.vy -= j2 * ny / ma;
+          c.vx += j2 * nx / mc; c.vy += j2 * ny / mc;
+        }
+      }
+    }
+  }
+
+  // ---------- drawing ----------
+  function drawBubble(b, scale, alpha) {
+    const r = b.r * scale;
+    if (r < 0.5 || alpha <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(b.x, b.y);
+
+    // glassy body
+    let g = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.10)');
+    g.addColorStop(0.7, 'rgba(170,235,255,0.14)');
+    g.addColorStop(1, 'rgba(255,255,255,0.40)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+    // iridescent rim
+    const rim = ctx.createLinearGradient(-r, -r, r, r);
+    rim.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rim.addColorStop(0.5, 'rgba(160,230,255,0.35)');
+    rim.addColorStop(1, 'rgba(255,170,240,0.65)');
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = Math.max(1.5, r * 0.04);
+    ctx.beginPath(); ctx.arc(0, 0, r - ctx.lineWidth / 2, 0, Math.PI * 2); ctx.stroke();
+
+    // main reflection (top-left)
+    ctx.save();
+    ctx.rotate(-Math.PI / 4); ctx.translate(0, -r * 0.62);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.3, r * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // soft secondary reflection (bottom-right)
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = Math.max(1, r * 0.06); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.82, Math.PI * 0.12, Math.PI * 0.42); ctx.stroke();
+
+    // label
+    let size = b.kind === 'letter' ? r * 1.05 : r * 0.42;
+    ctx.font = `700 ${size}px ${FONT}`;
+    if (b.kind === 'link') {
+      const maxW = r * 1.6;
+      const w = ctx.measureText(b.label).width;
+      if (w > maxW) { size *= maxW / w; ctx.font = `700 ${size}px ${FONT}`; }
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,40,80,0.35)'; ctx.shadowBlur = r * 0.12;
+    ctx.fillStyle = '#fff';
+    ctx.fillText(b.label, 0, size * 0.04);
+    ctx.restore();
+  }
+
+  let prev = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 1 / 30);
+    prev = now;
+    step(dt / 2, now); step(dt / 2, now);
+
+    ctx.clearRect(0, 0, W, H);
+    let navP = 0;
+    if (navigating) {
+      navP = Math.min((now - navigating.t) / NAV_MS, 1);
+      if (navP >= 1) { window.location.href = navigating.b.href; }
+    }
+    for (const b of bubbles) {
+      if (!(b.s > 0)) continue;
+      if (navigating && b === navigating.b) {
+        drawBubble(b, b.s * (1 + navP * 9), 1 - navP * 0.6);
+      } else {
+        drawBubble(b, b.s, 1 - navP);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
