@@ -1,0 +1,134 @@
+---
+layout: null
+title: Updates
+permalink: /updates/
+# ------------------------------------------------------------------
+# YOUR UPDATES. Each one becomes a tall glass bubble with a title (header)
+# and a description (subheader). Put the NEWEST update first.
+#
+# To add an update, copy the two lines below (starting with the dash) and
+# paste them above the others, keeping the spacing exactly the same:
+#
+#   - title: "Your title"
+#     description: "Your description"
+#
+# Tips: keep each one inside double quotes, write it on ONE line, and use
+# ' (an apostrophe) instead of " inside the text.
+# ------------------------------------------------------------------
+updates:
+  - title: "Spring internship at Vuronyx Technologies"
+    description: "I have accepted a Spring internship spanning January to May at Vuronyx Technologies as a Chemical Engineer. I will help fabricate 
+    electrodes and run electrochemical experiments for Lithium and rare earth mineral extraction, as well as potentially develop 
+    some high strength materials for the Navy and thermal protection materials for NASA. More updates coming soon!"
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Updates | Soline Fisher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --font: "Fredoka", "Arial Rounded MT Bold", "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font);
+      font-weight: 600;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px 48px;
+      /* same teal drifting through blues as the other pages */
+      background: linear-gradient(135deg,
+        #0f9d92, #0e8a9e, #0b6fa8, #1b55b8, #0b6fa8, #0e8a9e, #0f9d92);
+      background-size: 400% 400%;
+      animation: drift 24s ease-in-out infinite;
+    }
+    @keyframes drift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @media (prefers-reduced-motion: reduce) { body { animation: none; } }
+
+    .pill {
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 999px;
+      color: rgba(255,255,255,0.92);
+      text-decoration: none;
+      font-size: 1.05rem;
+      background: rgba(255,255,255,0.10);
+      border: 2px solid rgba(255,255,255,0.40);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .pill:hover, .pill:focus-visible { transform: translateY(-2px) scale(1.04); background: rgba(255,255,255,0.18); outline: none; }
+    .top { width: 100%; max-width: 1100px; display: flex; justify-content: flex-start; }
+
+    /* "Updates" in outlined glass letters */
+    h1 {
+      margin: 8px 0 28px;
+      font-size: clamp(3rem, 9vw, 5.5rem);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: rgba(255,255,255,0.10);
+      -webkit-text-stroke: 2px rgba(255,255,255,0.55);
+    }
+
+    /* wide, thin rectangular bubbles that span the page, one under another */
+    .list {
+      width: 100%; max-width: 1100px;
+      display: flex; flex-direction: column; align-items: stretch; gap: 22px;
+    }
+    .update {
+      position: relative;
+      width: 100%;
+      padding: 24px 36px 26px;
+      display: flex; flex-direction: column; justify-content: center;
+      border-radius: 40px;
+      background: rgba(255,255,255,0.10);
+      border: 2px solid rgba(255,255,255,0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      overflow: hidden;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    /* soap-bubble sheen across the top-left corner */
+    .update::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.10) 18%, rgba(255,255,255,0) 40%);
+    }
+    .update:hover { transform: translateY(-3px); background: rgba(255,255,255,0.15); }
+    .update h2 { position: relative; margin: 0 0 8px; font-size: 1.7rem; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+    .update p { position: relative; margin: 0; font-size: 1.1rem; font-weight: 500; line-height: 1.5; color: rgba(255,255,255,0.92); overflow-wrap: anywhere; }
+    .empty { font-weight: 500; font-size: 1.2rem; color: rgba(255,255,255,0.85); }
+
+    @media (max-width: 700px) {
+      .update { padding: 20px 24px 22px; border-radius: 30px; }
+      .update h2 { font-size: 1.4rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .update { transition: none; } .update:hover { transform: none; } }
+  </style>
+</head>
+<body>
+  <div class="top"><a class="pill" href="{{ '/' | relative_url }}">&larr; Home</a></div>
+
+  <h1>Updates</h1>
+
+  <main class="list">
+    {% for u in page.updates %}
+      <article class="update">
+        <h2>{{ u.title | escape }}</h2>
+        <p>{{ u.description | escape }}</p>
+      </article>
+    {% else %}
+      <p class="empty">No updates yet. Check back soon!</p>
+    {% endfor %}
+  </main>
+</body>
+</html>

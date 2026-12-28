@@ -83,7 +83,68 @@
       content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
       background: linear-gradient(135deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.10) 18%, rgba(255,255,255,0) 40%);
     }
-    a.card:hover, a.card:focus-visible { transform: translateY(-4px); background: rgba(255,255,255,0.15); outline: none; }
+    .card { cursor: pointer; }
+    .card:hover, .card:focus-visible { background: rgba(255,255,255,0.15); outline: none; }
+    .card:focus-visible { border-color: rgba(255,255,255,0.8); }
+    .gal { display: none; }
+    .count {
+      position: absolute; right: 10px; bottom: 10px;
+      padding: 4px 12px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 500; color: rgba(255,255,255,0.92);
+      background: rgba(10,60,100,0.45); border: 1.5px solid rgba(255,255,255,0.4);
+      pointer-events: none;
+    }
+
+    /* ---- picture viewer (opens when you click a bubble) ---- */
+    .lb {
+      position: fixed; inset: 0; z-index: 1000;
+      display: none; align-items: center; justify-content: center; gap: 14px;
+      padding: 20px;
+      background: rgba(6,40,70,0.55);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+    .lb.open { display: flex; }
+    .lb.show { opacity: 1; }
+    .lb-fig { margin: 0; display: flex; flex-direction: column; align-items: center; flex: 0 1 auto; max-width: min(1000px, 100%); min-width: 0; }
+    .lb-frame {
+      display: flex; align-items: center; justify-content: center;
+      min-width: min(480px, 80vw); min-height: 220px;
+      border-radius: 28px; overflow: hidden;
+      background: rgba(255,255,255,0.10);
+      border: 2px solid rgba(255,255,255,0.45);
+      transform: scale(0.9); transition: transform 0.25s cubic-bezier(.2,1.3,.4,1);
+    }
+    .lb.show .lb-frame { transform: scale(1); }
+    .lb-frame { max-width: 100%; }
+    .lb-frame img { display: block; max-width: 100%; height: auto; max-height: 72vh; object-fit: contain; }
+    .lb-ph { padding: 60px 30px; color: rgba(255,255,255,0.7); font-size: 1.1rem; }
+    .lb-video { width: min(900px, calc(100vw - 150px)); aspect-ratio: 16 / 9; background: #000; }
+    .lb-video iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .lb-video video { width: 100%; height: 100%; display: block; background: #000; }
+    .lb-video a { color: #fff; display: flex; height: 100%; align-items: center; justify-content: center; }
+    @media (max-width: 700px) { .lb-video { width: calc(100vw - 110px); } }
+    .lb-note { margin-top: 12px; max-width: 640px; text-align: center; font-size: 1.1rem; font-weight: 500;
+      line-height: 1.4; color: #fff; }
+    .lb-note:empty { display: none; }
+    .lb-cap { margin-top: 14px; text-align: center; font-size: 1.05rem; color: rgba(255,255,255,0.92); }
+    .lb-cap small { display: block; margin-top: 2px; font-weight: 500; font-size: 0.9rem; color: rgba(255,255,255,0.7); }
+    .lb button {
+      font-family: inherit; cursor: pointer; color: #fff;
+      background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.45);
+      border-radius: 50%; width: 52px; height: 52px; flex: none;
+      font-size: 1.9rem; line-height: 1; padding: 0 0 4px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .lb button:hover, .lb button:focus-visible { transform: scale(1.08); background: rgba(255,255,255,0.22); outline: none; }
+    .lb-x { position: absolute; top: 18px; right: 18px; }
+    .lb.single .lb-nav { display: none; }
+    @media (max-width: 700px) {
+      .lb { gap: 6px; padding: 10px; }
+      .lb-frame { min-width: 0; min-height: 160px; border-radius: 22px; }
+      .lb button { width: 42px; height: 42px; font-size: 1.5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .lb, .lb-frame { transition: none; } }
 
     .shot {
       position: relative;
@@ -132,70 +193,190 @@
   <main class="grid">
     
       
-      <div class="card">
       
+      
+      <div class="card" role="button" tabindex="0" data-title="ES 125: Mechanical Systems Egg Drop Project" aria-label="ES 125: Mechanical Systems Egg Drop Project: view pictures">
         <div class="shot">
           
-            <img src="/assets/images/project1.jpg" alt="Project One" loading="lazy">
+            <img src="/assets/project1.jpg" alt="ES 125: Mechanical Systems Egg Drop Project" loading="lazy">
           
+          <span class="count">3 pictures</span>
         </div>
         <div class="info">
-          <h2>Project One</h2>
-          <p>A short description of what this project does and the tools you used.</p>
+          <h2>ES 125: Mechanical Systems Egg Drop Project</h2>
+          <p>I helped design and assemble our group's final project to provide damping support utilizing a two-leg collapsable structure.</p>
         </div>
-      
+        <ul class="gal">
+          <li data-src="/assets/images/interests/projects/1.1.jpeg" data-caption="Side view showing the lever arm, springs, and shocks "></li><li data-src="/assets/images/interests/projects/1.2.jpeg" data-caption="Front view of assembly showing both lever arms and platform"></li><li data-src="/assets/images/interests/projects/1.3.jpeg" data-caption="Testing out final projects with this 20 foot drop!"></li>
+        </ul>
       </div>
-      
     
       
-      <div class="card">
       
+      
+      <div class="card" role="button" tabindex="0" data-title="The Mason Group: solvocalorics" aria-label="The Mason Group: solvocalorics: view pictures">
         <div class="shot">
           
-            <img src="/assets/images/project2.jpg" alt="Project Two" loading="lazy">
+            <img src="/assets/images/interests/projects/2.1.jpeg" alt="The Mason Group: solvocalorics" loading="lazy">
           
+          <span class="count">6 pictures</span>
         </div>
         <div class="info">
-          <h2>Project Two</h2>
-          <p>A short description of what this project does and the tools you used.</p>
+          <h2>The Mason Group: solvocalorics</h2>
+          <p>Solvocalorics are a novel type of caloric material where immersion of materials in solvents can shift chain-disordering transition temperatures, giving way to the possibility of sustainable refrigeration. I help screen such solvents: amines.</p>
         </div>
-      
+        <ul class="gal">
+          <li data-src="/assets/images/interests/projects/2.2.jpeg" data-caption="Picture of DSC (Differential Scanning Calorimetry) analysis of 3-Methylpiperidine. The upwards-facing hill is endothermic and downwards is exothermic."></li><li data-src="/assets/images/interests/projects/2.3.jpeg" data-caption="Observations of the LCST (Lower Criticial Solubility Temperature) of 1-Methylpiperidine in water."></li><li data-src="/assets/images/interests/projects/2.4.jpeg" data-caption="Small sample of powder used for DSC, called Manganese(II) dodecylphosphonate monohydrate."></li><li data-src="/assets/images/interests/projects/2.5.jpeg" data-caption="Image of empty pan and filled pan ready to run in DSC."></li><li data-src="/assets/images/interests/projects/2.6.jpeg" data-caption="Density results of top and bottom layers of amine and water of 2,4-Lutidine in various molar ratios."></li><li data-src="/assets/images/interests/projects/2.7.jpeg" data-caption="Another picture of DSC analysis of 0.01 molar ratio of 2-Ethylpiperidine in water."></li>
+        </ul>
       </div>
-      
     
       
-      <div class="card">
       
+      
+      <div class="card" role="button" tabindex="0" data-title="CS 50: Introduction to Computer Science Final Project" aria-label="CS 50: Introduction to Computer Science Final Project: view pictures">
         <div class="shot">
           
-            <img src="/assets/images/project3.jpg" alt="Project Three" loading="lazy">
+            <img src="/assets/images/interests/projects/4.1.jpg" alt="CS 50: Introduction to Computer Science Final Project" loading="lazy">
+          
           
         </div>
         <div class="info">
-          <h2>Project Three</h2>
-          <p>A short description of what this project does and the tools you used.</p>
+          <h2>CS 50: Introduction to Computer Science Final Project</h2>
+          <p>I developed a Chrome extension called AgendaSwitch that scans through emails with potential information about events and compiles a list of them with dates, times, and locations for you to add to your desired calendar</p>
         </div>
-      
+        <ul class="gal">
+          <li data-video="https://youtu.be/0MbxWexXiMM" data-caption="Demo of the app"></li>
+        </ul>
       </div>
-      
     
       
-      <div class="card">
       
+      
+      <div class="card" role="button" tabindex="0" data-title="Self-driven project: Gnank App" aria-label="Self-driven project: Gnank App: view pictures">
         <div class="shot">
           
-            <img src="/assets/images/project4.jpg" alt="Project Four" loading="lazy">
+            <img src="/assets/images/interests/projects/3.1.png" alt="Self-driven project: Gnank App" loading="lazy">
           
+          <span class="count">3 pictures</span>
         </div>
         <div class="info">
-          <h2>Project Four</h2>
-          <p>A short description of what this project does and the tools you used.</p>
+          <h2>Self-driven project: Gnank App</h2>
+          <p>I always feel like I go to the same places or don't plan with friends, so I made an app that provides suggestions for places to go depending on location, number of people, transport, etc.</p>
         </div>
-      
+        <ul class="gal">
+          <li data-src="/assets/images/interests/projects/3.2.png" data-caption="One of multiple questions prompted to user to provide best suggestions"></li><li data-src="/assets/images/interests/projects/3.3.png" data-caption="Suggested options user can choose between"></li><li data-src="/assets/images/interests/projects/3.4.png" data-caption="Final list of places with timestamps"></li>
+        </ul>
       </div>
-      
     
   </main>
+
+  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Project pictures">
+    <button class="lb-x" type="button" aria-label="Close">&times;</button>
+    <button class="lb-nav lb-prev" type="button" aria-label="Previous picture">&lsaquo;</button>
+    <figure class="lb-fig">
+      <div class="lb-frame"><img id="lb-img" alt="" hidden><div class="lb-ph" id="lb-ph" hidden>Picture coming soon</div><div class="lb-video" id="lb-video" hidden></div></div>
+      <div class="lb-note" id="lb-note"></div>
+      <figcaption class="lb-cap"><span id="lb-title"></span><small id="lb-count"></small></figcaption>
+    </figure>
+    <button class="lb-nav lb-next" type="button" aria-label="Next picture">&rsaquo;</button>
+  </div>
+
+  <script>
+  // Click a project bubble to flip through its pictures.
+  (function () {
+    var lb = document.getElementById('lb'), img = document.getElementById('lb-img'), ph = document.getElementById('lb-ph');
+    var titleEl = document.getElementById('lb-title'), countEl = document.getElementById('lb-count'), noteEl = document.getElementById('lb-note');
+    var videoEl = document.getElementById('lb-video');
+    function mountVideo(url) {
+      videoEl.textContent = '';
+      var m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/))([\w-]{11})/);
+      if (m) {
+        var f = document.createElement('iframe');
+        f.src = 'https://www.youtube-nocookie.com/embed/' + m[1] + '?rel=0';
+        f.title = 'Project video'; f.allowFullscreen = true;
+        f.setAttribute('allow', 'accelerometer; encrypted-media; picture-in-picture; fullscreen');
+        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        videoEl.appendChild(f);
+      } else if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url)) {
+        var v = document.createElement('video');
+        v.controls = true; v.playsInline = true; v.preload = 'metadata'; v.src = url;
+        videoEl.appendChild(v);
+      } else {
+        var a = document.createElement('a');
+        a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Open the video \u2197';
+        videoEl.appendChild(a);
+      }
+      videoEl.hidden = false;
+    }
+    var pics = [], caps = [], vids = [], idx = 0, title = '', opener = null, hideTimer = null;
+
+    function show(i) {
+      idx = (i + pics.length) % pics.length;
+      img.hidden = true; ph.hidden = true;
+      img.onload = function () { img.hidden = false; ph.hidden = true; };
+      img.onerror = function () { img.hidden = true; ph.hidden = false; };
+      img.alt = title + ' - picture ' + (idx + 1);
+      videoEl.textContent = ''; videoEl.hidden = true;
+      if (vids[idx]) { img.onload = img.onerror = null; img.removeAttribute('src'); mountVideo(vids[idx]); }
+      else img.src = pics[idx];
+      noteEl.textContent = caps[idx] || '';
+      titleEl.textContent = title;
+      countEl.textContent = pics.length > 1 ? (idx + 1) + ' / ' + pics.length : '';
+      lb.classList.toggle('single', pics.length < 2);
+      if (pics.length > 1) { new Image().src = pics[(idx + 1) % pics.length]; new Image().src = pics[(idx - 1 + pics.length) % pics.length]; }
+    }
+    function open(card) {
+      pics = Array.prototype.map.call(card.querySelectorAll('.gal li'), function (li) { return li.getAttribute('data-src'); });
+      caps = Array.prototype.map.call(card.querySelectorAll('.gal li'), function (li) { return li.getAttribute('data-caption') || ''; });
+      vids = Array.prototype.map.call(card.querySelectorAll('.gal li'), function (li) { return li.getAttribute('data-video') || ''; });
+      pics = pics.map(function (p) { return p || ''; });
+      if (!pics.length) { var im = card.querySelector('.shot img'); if (im) pics = [im.getAttribute('src')]; }
+      if (!pics.length) return;
+      title = card.getAttribute('data-title') || '';
+      opener = card;
+      clearTimeout(hideTimer);
+      show(0);
+      lb.classList.add('open');
+      void lb.offsetWidth;
+      lb.classList.add('show');
+      document.body.style.overflow = 'hidden';
+      lb.querySelector('.lb-x').focus();
+    }
+    function close() {
+      if (!lb.classList.contains('open')) return;
+      lb.classList.remove('show');
+      document.body.style.overflow = '';
+      hideTimer = setTimeout(function () { lb.classList.remove('open'); img.removeAttribute('src'); videoEl.textContent = ''; }, 220);
+      if (opener) { try { opener.focus({ preventScroll: true }); } catch (_) {} }
+    }
+    window.__galleryOpen = function () { return lb.classList.contains('open'); };
+
+    document.querySelectorAll('.card').forEach(function (card) {
+      card.addEventListener('click', function (e) { if (!e.defaultPrevented) open(card); });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(card); }
+      });
+    });
+    lb.querySelector('.lb-x').addEventListener('click', close);
+    lb.querySelector('.lb-prev').addEventListener('click', function () { show(idx - 1); });
+    lb.querySelector('.lb-next').addEventListener('click', function () { show(idx + 1); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowLeft' && pics.length > 1) show(idx - 1);
+      else if (e.key === 'ArrowRight' && pics.length > 1) show(idx + 1);
+    });
+    // swipe on touch screens
+    var sx = null;
+    lb.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', function (e) {
+      if (sx === null || pics.length < 2) return;
+      var dx = e.changedTouches[0].clientX - sx; sx = null;
+      if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  })();
+  </script>
 
   <script>
     // If a picture file isn't there yet, show a tidy placeholder instead of a broken image.
@@ -316,8 +497,8 @@
         o.dragging = true; o.vx = o.vy = 0;
         try { o.el.setPointerCapture(e.pointerId); } catch (_) {}
       });
-      // a drag must not count as a click on a linked card
-      o.el.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
+      // a drag must not count as a click (it would open the picture viewer)
+      o.el.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); e.stopImmediatePropagation(); suppressClick = false; } }, true);
     });
     function release() {
       if (!drag) return;
